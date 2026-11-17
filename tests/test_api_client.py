@@ -1,0 +1,152 @@
+import httpx
+import pytest
+
+from api.client import APIClient
+
+
+def test_get_returns_json_response():
+    expected_data = [
+        {"id": 1, "name": "Producto A"},
+        {"id": 2, "name": "Producto B"},
+    ]
+
+    def handler(request):
+        assert request.method == "GET"
+        assert request.url.path == "/customers"
+
+        return httpx.Response(
+            status_code=200,
+            json=expected_data,
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    client = APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    )
+
+    try:
+        result = client.get("/customers")
+    finally:
+        client.close()
+
+    assert result == expected_data
+
+
+def test_get_raises_http_error_when_resource_not_found():
+    def handler(request):
+        return httpx.Response(status_code=404)
+
+    transport = httpx.MockTransport(handler)
+
+    client = APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    )
+
+    try:
+        with pytest.raises(httpx.HTTPStatusError) as exc_info:
+            client.get("/customers/999")
+    finally:
+        client.close()
+
+    assert exc_info.value.response.status_code == 404
+
+
+def test_get_raises_http_error_when_unauthorized():
+    def handler(request):
+        return httpx.Response(status_code=401)
+
+    transport = httpx.MockTransport(handler)
+
+    client = APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    )
+
+    try:
+        with pytest.raises(httpx.HTTPStatusError) as exc_info:
+            client.get("/customers")
+    finally:
+        client.close()
+
+    assert exc_info.value.response.status_code == 401
+
+
+def test_get_raises_connect_error_when_connection_fails():
+    def handler(request):
+        raise httpx.ConnectError(
+            "Connection failed",
+            request=request,
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    client = APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    )
+
+    try:
+        with pytest.raises(httpx.ConnectError):
+            client.get("/customers")
+    finally:
+        client.close()
+
+
+def test_get_raises_timeout_when_request_exceeds_time_limit():
+    def handler(request):
+        raise httpx.ReadTimeout(
+            "Request timed out",
+            request=request,
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    client = APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    )
+
+    try:
+        with pytest.raises(httpx.TimeoutException):
+            client.get("/customers")
+    finally:
+        client.close()
+
+
+def test_client_closes_when_exiting_context_manager():
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(
+            status_code=200,
+            json={"message": "OK"},
+        )
+    )
+
+    with APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    ) as client:
+        assert client.get("/health") == {"message": "OK"}
+
+    assert client.client.is_closed
+
+
+def test_client_closes_when_exception_occurs_inside_context_manager():
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(
+            status_code=200,
+            json={"message": "OK"},
+        )
+    )
+
+    client = APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    )
+
+    with pytest.raises(ValueError, match="Unexpected error"), client:
+        raise ValueError("Unexpected error")
+
+    assert client.client.is_closed

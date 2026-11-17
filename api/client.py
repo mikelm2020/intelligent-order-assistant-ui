@@ -1,0 +1,24 @@
+import httpx
+
+
+class APIClient:
+    def __init__(self, base_url: str, transport=None):
+        self.client = httpx.Client(
+            base_url=base_url,
+            transport=transport,
+        )
+
+    def get(self, endpoint: str):
+        response = self.client.get(endpoint)
+        response.raise_for_status()
+        return response.json()
+
+    def close(self):
+        self.client.close()
+
+    def __enter__(self):
+        self.client.__enter__()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.client.__exit__(exc_type, exc_value, traceback)

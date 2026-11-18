@@ -13,6 +13,11 @@ class APIClient:
         response.raise_for_status()
         return response.json()
 
+    def post(self, endpoint: str, json: dict):
+        response = self.client.post(endpoint, json=json)
+        response.raise_for_status()
+        return response.json()
+
     def close(self):
         self.client.close()
 

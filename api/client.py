@@ -23,6 +23,11 @@ class APIClient:
         response.raise_for_status()
         return response.json()
 
+    def patch(self, endpoint: str, json: dict):
+        response = self.client.patch(endpoint, json=json)
+        response.raise_for_status()
+        return response.json()
+
     def close(self):
         self.client.close()
 

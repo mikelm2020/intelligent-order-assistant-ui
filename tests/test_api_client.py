@@ -468,3 +468,95 @@ def test_patch_raises_timeout_when_request_exceeds_time_limit():
             "/orders/100",
             json={"quantity": 8},
         )
+
+
+def test_delete_returns_none_when_response_is_204():
+    def handler(request):
+        assert request.method == "DELETE"
+        assert request.url.path == "/orders/100"
+
+        return httpx.Response(204)
+
+    transport = httpx.MockTransport(handler)
+
+    with APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    ) as client:
+        response = client.delete("/orders/100")
+
+    assert response is None
+
+
+def test_delete_returns_json_when_response_is_200():
+    def handler(request):
+        assert request.method == "DELETE"
+        assert request.url.path == "/orders/100"
+
+        return httpx.Response(
+            200,
+            json={"message": "Order deleted"},
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    with APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    ) as client:
+        response = client.delete("/orders/100")
+
+    assert response == {"message": "Order deleted"}
+
+
+def test_delete_raises_http_error_when_resource_not_found():
+    def handler(request):
+        assert request.method == "DELETE"
+        assert request.url.path == "/orders/100"
+
+        return httpx.Response(404)
+
+    transport = httpx.MockTransport(handler)
+
+    with (
+        APIClient(
+            base_url="https://api.example.test",
+            transport=transport,
+        ) as client,
+        pytest.raises(httpx.HTTPStatusError) as exc_info,
+    ):
+        client.delete("/orders/100")
+
+    assert exc_info.value.response.status_code == 404
+
+
+def test_delete_raises_connect_error_when_connection_fails():
+    def handler(request):
+        raise httpx.ConnectError("Connection failed")
+
+    transport = httpx.MockTransport(handler)
+
+    with (
+        APIClient(
+            base_url="https://api.example.test",
+            transport=transport,
+        ) as client,
+        pytest.raises(httpx.ConnectError),
+    ):
+        client.delete("/orders/100")
+
+
+def test_delete_raises_timeout_when_request_exceeds_time_limit():
+    def handler(request):
+        raise httpx.ReadTimeout("Request timed out")
+
+    transport = httpx.MockTransport(handler)
+
+    with (
+        APIClient(
+            base_url="https://api.example.test",
+            transport=transport,
+        ) as client,
+        pytest.raises(httpx.TimeoutException),
+    ):
+        client.delete("/orders/100")

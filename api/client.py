@@ -28,6 +28,15 @@ class APIClient:
         response.raise_for_status()
         return response.json()
 
+    def delete(self, endpoint: str):
+        response = self.client.delete(endpoint)
+        response.raise_for_status()
+
+        if response.status_code == 204:
+            return None
+
+        return response.json()
+
     def close(self):
         self.client.close()
 

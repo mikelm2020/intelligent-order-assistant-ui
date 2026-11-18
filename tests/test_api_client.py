@@ -259,3 +259,112 @@ def test_post_raises_timeout_when_request_exceeds_time_limit():
             "/orders",
             json={"quantity": 3},
         )
+
+
+def test_put_sends_json_and_returns_response():
+    request_data = {
+        "customer_id": 10,
+        "product_id": 25,
+        "quantity": 5,
+    }
+
+    expected_response = {
+        "id": 100,
+        "customer_id": 10,
+        "product_id": 25,
+        "quantity": 5,
+    }
+
+    def handler(request):
+        assert request.method == "PUT"
+        assert request.url.path == "/orders/100"
+        assert request.headers["content-type"] == "application/json"
+
+        import json
+
+        assert json.loads(request.content) == request_data
+
+        return httpx.Response(
+            status_code=200,
+            json=expected_response,
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    with APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    ) as client:
+        result = client.put("/orders/100", json=request_data)
+
+    assert result == expected_response
+
+
+def test_put_raises_http_error_when_resource_not_found():
+    def handler(request):
+        return httpx.Response(
+            status_code=404,
+            json={
+                "detail": "Order not found",
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    with (
+        APIClient(
+            base_url="https://api.example.test",
+            transport=transport,
+        ) as client,
+        pytest.raises(httpx.HTTPStatusError) as exc_info,
+    ):
+        client.put(
+            "/orders/999",
+            json={"quantity": 5},
+        )
+
+    assert exc_info.value.response.status_code == 404
+
+
+def test_put_raises_connect_error_when_connection_fails():
+    def handler(request):
+        raise httpx.ConnectError(
+            "Connection failed",
+            request=request,
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    with (
+        APIClient(
+            base_url="https://api.example.test",
+            transport=transport,
+        ) as client,
+        pytest.raises(httpx.ConnectError),
+    ):
+        client.put(
+            "/orders/100",
+            json={"quantity": 5},
+        )
+
+
+def test_put_raises_timeout_when_request_exceeds_time_limit():
+    def handler(request):
+        raise httpx.ReadTimeout(
+            "Request timed out",
+            request=request,
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    with (
+        APIClient(
+            base_url="https://api.example.test",
+            transport=transport,
+        ) as client,
+        pytest.raises(httpx.TimeoutException),
+    ):
+        client.put(
+            "/orders/100",
+            json={"quantity": 5},
+        )

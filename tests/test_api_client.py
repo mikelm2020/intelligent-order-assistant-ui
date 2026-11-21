@@ -34,6 +34,38 @@ def test_get_returns_json_response():
     assert result == expected_data
 
 
+def test_get_sends_headers():
+    expected_data = {"role": "operator"}
+    expected_authorization = "Bearer test-api-key"
+
+    def handler(request):
+        assert request.method == "GET"
+        assert request.url.path == "/auth/me"
+        assert request.headers["Authorization"] == expected_authorization
+
+        return httpx.Response(
+            status_code=200,
+            json=expected_data,
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    client = APIClient(
+        base_url="https://api.example.test",
+        transport=transport,
+    )
+
+    try:
+        result = client.get(
+            "/auth/me",
+            headers={"Authorization": expected_authorization},
+        )
+    finally:
+        client.close()
+
+    assert result == expected_data
+
+
 def test_get_raises_http_error_when_resource_not_found():
     def handler(request):
         return httpx.Response(status_code=404)

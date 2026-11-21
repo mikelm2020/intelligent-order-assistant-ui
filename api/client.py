@@ -8,8 +8,8 @@ class APIClient:
             transport=transport,
         )
 
-    def get(self, endpoint: str):
-        response = self.client.get(endpoint)
+    def get(self, endpoint: str, headers: dict | None = None):
+        response = self.client.get(endpoint, headers=headers)
         response.raise_for_status()
         return response.json()
 

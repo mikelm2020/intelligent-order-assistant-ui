@@ -1,6 +1,7 @@
 import streamlit as st
 
 from config.settings import API_BASE_URL
+from utils.session import initialize_session_state
 
 st.set_page_config(
     page_title="Intelligent Order Assistant",
@@ -11,6 +12,8 @@ st.set_page_config(
 
 
 def main():
+    initialize_session_state(st.session_state)
+
     st.title("Intelligent Order Assistant")
 
     st.caption("Plataforma inteligente para la gestión de pedidos")

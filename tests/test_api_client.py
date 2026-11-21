@@ -34,6 +34,32 @@ def test_get_returns_json_response():
     assert result == expected_data
 
 
+def test_get_preserves_base_url_path_prefix():
+    expected_data = {"id": 1}
+
+    def handler(request):
+        assert request.url.path == "/api/v1/customers"
+
+        return httpx.Response(
+            status_code=200,
+            json=expected_data,
+        )
+
+    transport = httpx.MockTransport(handler)
+
+    client = APIClient(
+        base_url="https://api.example.test/api/v1",
+        transport=transport,
+    )
+
+    try:
+        result = client.get("/customers")
+    finally:
+        client.close()
+
+    assert result == expected_data
+
+
 def test_get_sends_headers():
     expected_data = {"role": "operator"}
     expected_authorization = "Bearer test-api-key"

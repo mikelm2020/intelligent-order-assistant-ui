@@ -1,5 +1,12 @@
+from utils.session import (
+    clear_session,
+    initialize_session_state,
+    is_authenticated,
+    set_authenticated_session,
+)
+
+
 def test_initialize_session_state_sets_default_values():
-    from utils.session import initialize_session_state
 
     session_state = {}
 
@@ -12,7 +19,6 @@ def test_initialize_session_state_sets_default_values():
 
 
 def test_initialize_session_state_preserves_existing_values():
-    from utils.session import initialize_session_state
 
     session_state = {
         "api_key": "existing-api-key",
@@ -28,7 +34,6 @@ def test_initialize_session_state_preserves_existing_values():
 
 
 def test_set_authenticated_session_stores_api_key_and_role():
-    from utils.session import set_authenticated_session
 
     session_state = {}
 
@@ -45,7 +50,6 @@ def test_set_authenticated_session_stores_api_key_and_role():
 
 
 def test_clear_session_removes_authentication_data():
-    from utils.session import clear_session
 
     session_state = {
         "api_key": "operator-test-key",
@@ -61,7 +65,6 @@ def test_clear_session_removes_authentication_data():
 
 
 def test_is_authenticated_returns_true_when_session_is_valid():
-    from utils.session import is_authenticated
 
     session_state = {
         "api_key": "operator-test-key",
@@ -72,7 +75,6 @@ def test_is_authenticated_returns_true_when_session_is_valid():
 
 
 def test_is_authenticated_returns_false_when_api_key_is_missing():
-    from utils.session import is_authenticated
 
     session_state = {
         "api_key": None,
@@ -83,7 +85,6 @@ def test_is_authenticated_returns_false_when_api_key_is_missing():
 
 
 def test_is_authenticated_returns_false_when_user_role_is_missing():
-    from utils.session import is_authenticated
 
     session_state = {
         "api_key": "operator-test-key",
@@ -94,7 +95,6 @@ def test_is_authenticated_returns_false_when_user_role_is_missing():
 
 
 def test_is_authenticated_returns_false_when_session_state_is_empty():
-    from utils.session import is_authenticated
 
     session_state = {}
 
